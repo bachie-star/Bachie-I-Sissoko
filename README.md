@@ -17,6 +17,7 @@ A Java and Spring Boot REST API for managing students, departments, courses, and
 - Jakarta Bean Validation
 - PostgreSQL
 - Maven
+-Postman
 
 ## API
 
@@ -34,7 +35,7 @@ All endpoints are served from `http://localhost:8080`.
 ```json
 {
   "firstName": "Ada",
-  "lastName": "Lovelace",
+  "lastName": "Sissoko",
   "email": "ada@example.com",
   "departmentId": 1
 }
