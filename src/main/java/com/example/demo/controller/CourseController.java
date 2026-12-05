@@ -1,8 +1,10 @@
 package com.example.demo.controller;
 
+import com.example.demo.dto.CourseRequest;
+import com.example.demo.dto.CourseResponse;
 import com.example.demo.entity.Course;
 import com.example.demo.service.CourseService;
-import org.springframework.beans.factory.annotation.Autowired;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -11,43 +13,60 @@ import java.util.List;
 @RequestMapping("/courses")
 public class CourseController {
 
-    @Autowired
-    private CourseService courseService;
+    private final CourseService courseService;
+
+    public CourseController(CourseService courseService) {
+        this.courseService = courseService;
+    }
 
     // CREATE course
     @PostMapping
-    public Course saveCourse(@RequestBody Course course) {
-        return courseService.saveCourse(course);
+    public CourseResponse saveCourse(@Valid @RequestBody CourseRequest request) {
+        return toResponse(courseService.saveCourse(toEntity(request)));
     }
 
     // READ all courses
     @GetMapping
-    public List<Course> getAllCourses() {
-        return courseService.getAllCourses();
+    public List<CourseResponse> getAllCourses() {
+        return courseService.getAllCourses().stream()
+                .map(this::toResponse)
+                .toList();
     }
 
     // READ course by ID
     @GetMapping("/{id}")
-    public Course getCourseById(@PathVariable Long id) {
-        return courseService.getCourseById(id);
+    public CourseResponse getCourseById(@PathVariable Long id) {
+        return toResponse(courseService.getCourseById(id));
     }
 
     // UPDATE course
     @PutMapping("/{id}")
-    public Course updateCourse(@PathVariable Long id, @RequestBody Course course) {
-
+    public CourseResponse updateCourse(@PathVariable Long id, @Valid @RequestBody CourseRequest request) {
         Course existing = courseService.getCourseById(id);
 
-        existing.setCourseName(course.getCourseName());
-        existing.setCourseCode(course.getCourseCode());
-        existing.setCredits(course.getCredits());
+        existing.setCourseName(request.courseName());
+        existing.setCourseCode(request.courseCode());
+        existing.setCredits(request.credits());
 
-        return courseService.saveCourse(existing);
+        return toResponse(courseService.saveCourse(existing));
     }
 
     // DELETE course
     @DeleteMapping("/{id}")
     public void deleteCourse(@PathVariable Long id) {
         courseService.deleteCourse(id);
+    }
+
+    private Course toEntity(CourseRequest request) {
+        return new Course(request.courseName(), request.courseCode(), request.credits());
+    }
+
+    private CourseResponse toResponse(Course course) {
+        return new CourseResponse(
+                course.getId(),
+                course.getCourseName(),
+                course.getCourseCode(),
+                course.getCredits()
+        );
     }
 }

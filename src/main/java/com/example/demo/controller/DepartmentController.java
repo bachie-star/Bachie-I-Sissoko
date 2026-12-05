@@ -1,8 +1,10 @@
 package com.example.demo.controller;
 
+import com.example.demo.dto.DepartmentRequest;
+import com.example.demo.dto.DepartmentResponse;
 import com.example.demo.entity.Department;
 import com.example.demo.service.DepartmentService;
-import org.springframework.beans.factory.annotation.Autowired;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -11,42 +13,58 @@ import java.util.List;
 @RequestMapping("/departments")
 public class DepartmentController {
 
-    @Autowired
-    private DepartmentService departmentService;
+    private final DepartmentService departmentService;
+
+    public DepartmentController(DepartmentService departmentService) {
+        this.departmentService = departmentService;
+    }
 
     // CREATE department
     @PostMapping
-    public Department saveDepartment(@RequestBody Department department) {
-        return departmentService.saveDepartment(department);
+    public DepartmentResponse saveDepartment(@Valid @RequestBody DepartmentRequest request) {
+        return toResponse(departmentService.saveDepartment(toEntity(request)));
     }
 
     // READ all departments
     @GetMapping
-    public List<Department> getAllDepartments() {
-        return departmentService.getAllDepartments();
+    public List<DepartmentResponse> getAllDepartments() {
+        return departmentService.getAllDepartments().stream()
+                .map(this::toResponse)
+                .toList();
     }
 
     // READ department by ID
     @GetMapping("/{id}")
-    public Department getDepartmentById(@PathVariable Long id) {
-        return departmentService.getDepartmentById(id);
+    public DepartmentResponse getDepartmentById(@PathVariable Long id) {
+        return toResponse(departmentService.getDepartmentById(id));
     }
 
     // UPDATE department
     @PutMapping("/{id}")
-    public Department updateDepartment(@PathVariable Long id, @RequestBody Department department) {
-
+    public DepartmentResponse updateDepartment(@PathVariable Long id, @Valid @RequestBody DepartmentRequest request) {
         Department existing = departmentService.getDepartmentById(id);
 
-        existing.setDepartmentName(department.getDepartmentName());
-        existing.setFaculty(department.getFaculty());
+        existing.setDepartmentName(request.departmentName());
+        existing.setFaculty(request.faculty());
 
-        return departmentService.saveDepartment(existing);
+        return toResponse(departmentService.saveDepartment(existing));
     }
 
     // DELETE department
     @DeleteMapping("/{id}")
     public void deleteDepartment(@PathVariable Long id) {
         departmentService.deleteDepartment(id);
+    }
+
+    private Department toEntity(DepartmentRequest request) {
+        return new Department(request.departmentName(), request.faculty());
+    }
+
+    private DepartmentResponse toResponse(Department department) {
+        return new DepartmentResponse(
+                department.getId(),
+                department.getDepartmentName(),
+                department.getFaculty()
+        );
     }
 }
